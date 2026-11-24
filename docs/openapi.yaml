@@ -1,0 +1,384 @@
+openapi: 3.0.3
+info:
+  title: VoiceClone Translate
+  version: 0.6.0
+  description: |
+    Контракт учебного сервиса перевода видео EN → RU. В стенде реализован getSessionStatus.
+    Остальные операции описывают проект. Все операции выполняет аутентифицированный
+    пользователь со своими сессиями. Идентификаторы принадлежат серверу.
+servers:
+  - url: http://127.0.0.1:8765/api/v1
+    description: Локальный лабораторный стенд
+security:
+  - bearerAuth: []
+tags:
+  - name: Сессии
+  - name: Настройка
+  - name: Обработка
+paths:
+  /sessions:
+    post:
+      tags: [Сессии]
+      operationId: createSession
+      x-implemented: false
+      summary: Создать сессию и загрузить исходное видео
+      description: Определяет владельца по токену. Каждый успешный POST создаёт новую сессию.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [video]
+              properties:
+                video:
+                  type: string
+                  format: binary
+            encoding:
+              video:
+                contentType: video/mp4
+      responses:
+        '201':
+          description: Исходное видео сохранено, сессия в состоянии CREATED
+          headers:
+            Location:
+              description: URI созданной сессии
+              schema: {type: string, example: /api/v1/sessions/s5}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SessionStatus'}
+              example: {sessionId: s5, status: CREATED, progress: 0, currentStep: PENDING, errorCode: null}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '415': {$ref: '#/components/responses/UnsupportedMedia'}
+        '422': {$ref: '#/components/responses/InvalidMedia'}
+        '503': {$ref: '#/components/responses/StorageUnavailable'}
+    get:
+      tags: [Сессии]
+      operationId: listSessions
+      x-implemented: false
+      summary: Получить историю собственных сессий
+      description: Записи упорядочены по createdAt DESC, затем по sessionId ASC.
+      parameters:
+        - in: query
+          name: limit
+          schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+        - in: query
+          name: offset
+          schema: {type: integer, minimum: 0, default: 0}
+      responses:
+        '200':
+          description: Страница истории, при отсутствии записей items пуст
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                additionalProperties: false
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/HistoryItem'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '503': {$ref: '#/components/responses/StorageUnavailable'}
+  /sessions/{sessionId}:
+    parameters:
+      - $ref: '#/components/parameters/SessionId'
+    get:
+      tags: [Сессии]
+      operationId: getSessionStatus
+      x-implemented: true
+      summary: Прочитать статус, этап и прогресс своей сессии
+      description: |
+        В состояниях COMPLETED, FAILED и CANCELLED клиент прекращает опрос.
+        FAILED — успешное чтение состояния с кодом ошибки обработки.
+      responses:
+        '200':
+          description: Текущее состояние сессии
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SessionStatus'}
+              examples:
+                running:
+                  summary: Идёт распознавание
+                  value: {sessionId: s4, status: RUNNING, progress: 20, currentStep: RECOGNITION, errorCode: null}
+                failed:
+                  summary: Сбой синтеза речи
+                  value: {sessionId: s2, status: FAILED, progress: 75, currentStep: SYNTHESIS, errorCode: SYNTHESIS_ERROR}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/SessionNotFound'}
+        '503': {$ref: '#/components/responses/StorageUnavailable'}
+  /sessions/{sessionId}/voice-sample:
+    parameters:
+      - $ref: '#/components/parameters/SessionId'
+    put:
+      tags: [Настройка]
+      operationId: putVoiceSample
+      x-implemented: false
+      summary: Сохранить или заменить образец голоса в CREATED
+      requestBody:
+        required: true
+        content:
+          audio/wav:
+            schema: {type: string, format: binary}
+      responses:
+        '204': {description: Образец голоса сохранён}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/SessionNotFound'}
+        '409': {$ref: '#/components/responses/EditingNotAllowed'}
+        '415': {$ref: '#/components/responses/UnsupportedMedia'}
+        '422': {$ref: '#/components/responses/InvalidMedia'}
+        '503': {$ref: '#/components/responses/StorageUnavailable'}
+  /sessions/{sessionId}/config:
+    parameters:
+      - $ref: '#/components/parameters/SessionId'
+    put:
+      tags: [Настройка]
+      operationId: saveSettings
+      x-implemented: false
+      summary: Заменить настройки перевода в CREATED
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Settings'}
+            examples:
+              builtin:
+                summary: Встроенная модель перевода
+                value: {sourceLanguage: en, targetLanguage: ru, preserveMusic: false, embedSubtitles: true, model: {source: BUILTIN_QWEN, modelId: qwen}}
+              uploaded:
+                summary: Собственный артефакт пользователя
+                value: {sourceLanguage: en, targetLanguage: ru, preserveMusic: false, embedSubtitles: false, model: {source: UPLOADED, modelId: lecture-model, artifactId: a1}}
+              external:
+                summary: Настроенное подключение пользователя
+                value: {sourceLanguage: en, targetLanguage: ru, preserveMusic: true, embedSubtitles: false, model: {source: EXTERNAL_API, modelId: remote-translator, connectionId: c1}}
+      responses:
+        '204': {description: Проверенные настройки сохранены}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/SessionNotFound'}
+        '409': {$ref: '#/components/responses/EditingNotAllowed'}
+        '415': {$ref: '#/components/responses/UnsupportedMedia'}
+        '422':
+          description: Языковая пара, параметры или выбор модели недопустимы. Недоступная ссылка на артефакт или подключение даёт тот же ответ, что отсутствующая.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              example: {code: INVALID_CONFIG, message: Для загруженной модели требуется доступный артефакт.}
+        '503': {$ref: '#/components/responses/StorageUnavailable'}
+  /sessions/{sessionId}/execution:
+    parameters:
+      - $ref: '#/components/parameters/SessionId'
+    put:
+      tags: [Обработка]
+      operationId: startProcessing
+      x-implemented: false
+      summary: Принять сессию в обработку
+      description: Одна сессия допускает одно выполнение. Для нового запуска перевода пользователь создаёт новую сессию.
+      responses:
+        '202':
+          description: Переход в RUNNING зафиксирован. Обработка продолжается в фоне.
+          headers:
+            Location:
+              description: URI ресурса для опроса статуса
+              schema: {type: string, example: /api/v1/sessions/s5}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SessionStatus'}
+        '200':
+          description: Выполнение уже существует. Возвращён текущий снимок, включая терминальный.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SessionStatus'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/SessionNotFound'}
+        '409':
+          description: В сессии отсутствует обязательное видео, образец голоса или конфигурация
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              example: {code: INPUT_INCOMPLETE, message: Добавьте образец голоса перед запуском.}
+        '503': {$ref: '#/components/responses/StorageUnavailable'}
+  /sessions/{sessionId}/cancellation:
+    parameters:
+      - $ref: '#/components/parameters/SessionId'
+    put:
+      tags: [Обработка]
+      operationId: cancelProcessing
+      x-implemented: false
+      summary: Отменить выполняющуюся обработку
+      description: Переход RUNNING → CANCELLED регистрируется один раз. Повторное обращение после отмены возвращает 409.
+      responses:
+        '204': {description: Отмена зафиксирована}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/SessionNotFound'}
+        '409':
+          description: Сессия в CREATED, COMPLETED, FAILED или CANCELLED
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              example: {code: CANCELLATION_REJECTED, message: Отмена доступна только во время выполнения.}
+        '503': {$ref: '#/components/responses/StorageUnavailable'}
+  /sessions/{sessionId}/result:
+    parameters:
+      - $ref: '#/components/parameters/SessionId'
+    get:
+      tags: [Обработка]
+      operationId: getResult
+      x-implemented: false
+      summary: Прочитать итоговое видео
+      responses:
+        '200':
+          description: Итоговое видео завершённой сессии
+          content:
+            video/mp4:
+              schema: {type: string, format: binary}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/SessionNotFound'}
+        '409':
+          description: Состояние сессии исключает выдачу видео
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                pending:
+                  summary: CREATED или RUNNING
+                  value: {code: RESULT_NOT_READY, message: Видео ещё готовится.}
+                terminal:
+                  summary: FAILED или CANCELLED
+                  value: {code: RESULT_UNAVAILABLE, message: У этой сессии нет итогового видео.}
+        '503': {$ref: '#/components/responses/StorageUnavailable'}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
+      description: Персональный токен, выданный оператором, передаётся в заголовке Authorization.
+  parameters:
+    SessionId:
+      in: path
+      name: sessionId
+      required: true
+      description: Непрозрачный идентификатор сессии
+      schema: {type: string, minLength: 1, example: s4}
+  schemas:
+    Status:
+      type: string
+      enum: [CREATED, RUNNING, COMPLETED, FAILED, CANCELLED]
+    SessionStatus:
+      type: object
+      additionalProperties: false
+      required: [sessionId, status, progress, currentStep, errorCode]
+      properties:
+        sessionId: {type: string, example: s4}
+        status: {$ref: '#/components/schemas/Status'}
+        progress: {type: number, minimum: 0, maximum: 100, description: Доля завершённой обработки в процентах}
+        currentStep: {type: string, nullable: true, example: RECOGNITION}
+        errorCode: {type: string, nullable: true, description: Публичный код сбоя в состоянии FAILED}
+    HistoryItem:
+      type: object
+      additionalProperties: false
+      required: [sessionId, status, progress, createdAt, modelSource]
+      properties:
+        sessionId: {type: string}
+        status: {$ref: '#/components/schemas/Status'}
+        progress: {type: number, minimum: 0, maximum: 100}
+        createdAt: {type: string, format: date-time, example: '2026-11-10T10:00:00Z'}
+        modelSource:
+          type: string
+          nullable: true
+          enum: [BUILTIN_QWEN, UPLOADED, EXTERNAL_API, null]
+          description: До первого сохранения конфигурации возвращается null
+    Settings:
+      type: object
+      additionalProperties: false
+      required: [sourceLanguage, targetLanguage, preserveMusic, embedSubtitles, model]
+      properties:
+        sourceLanguage: {type: string, enum: [en]}
+        targetLanguage: {type: string, enum: [ru]}
+        preserveMusic: {type: boolean}
+        embedSubtitles: {type: boolean}
+        model:
+          oneOf:
+            - $ref: '#/components/schemas/BuiltinModel'
+            - $ref: '#/components/schemas/UploadedModel'
+            - $ref: '#/components/schemas/ExternalModel'
+    BuiltinModel:
+      type: object
+      additionalProperties: false
+      required: [source, modelId]
+      properties:
+        source: {type: string, enum: [BUILTIN_QWEN]}
+        modelId: {type: string, minLength: 1}
+    UploadedModel:
+      type: object
+      additionalProperties: false
+      required: [source, modelId, artifactId]
+      properties:
+        source: {type: string, enum: [UPLOADED]}
+        modelId: {type: string, minLength: 1}
+        artifactId: {type: string, minLength: 1}
+    ExternalModel:
+      type: object
+      additionalProperties: false
+      required: [source, modelId, connectionId]
+      properties:
+        source: {type: string, enum: [EXTERNAL_API]}
+        modelId: {type: string, minLength: 1}
+        connectionId: {type: string, minLength: 1}
+    Error:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code: {type: string, description: Машиночитаемый код ошибки}
+        message: {type: string, description: Публичное пояснение для пользователя}
+  responses:
+    BadRequest:
+      description: Некорректный синтаксис запроса или параметр страницы
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {code: BAD_REQUEST, message: Проверьте параметры запроса.}
+    Unauthorized:
+      description: Токен отсутствует или недействителен
+      headers:
+        WWW-Authenticate:
+          schema: {type: string, example: Bearer}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {code: UNAUTHORIZED, message: Требуется действительный токен.}
+    SessionNotFound:
+      description: Сессия отсутствует в области доступа пользователя
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {code: SESSION_NOT_FOUND, message: Сессия не найдена.}
+    UnsupportedMedia:
+      description: Тип представления не поддерживается
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {code: UNSUPPORTED_MEDIA_TYPE, message: Проверьте формат запроса.}
+    InvalidMedia:
+      description: Пустой файл или содержимое не соответствует объявленному формату
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {code: INVALID_MEDIA, message: Медиафайл не удалось прочитать.}
+    EditingNotAllowed:
+      description: После запуска исходные данные и настройки зафиксированы
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {code: EDITING_NOT_ALLOWED, message: Изменения доступны до запуска обработки.}
+    StorageUnavailable:
+      description: Сбой чтения или записи данных, включая отсутствие ожидаемого итогового файла в состоянии COMPLETED
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {code: STORAGE_UNAVAILABLE, message: Хранилище временно недоступно.}
