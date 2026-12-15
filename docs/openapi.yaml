@@ -1,11 +1,11 @@
 openapi: 3.0.3
 info:
   title: VoiceClone Translate
-  version: 0.6.0
+  version: 0.7.0
   description: |
-    Контракт учебного сервиса перевода видео EN → RU. В стенде реализован getSessionStatus.
-    Остальные операции описывают проект. Все операции выполняет аутентифицированный
-    пользователь со своими сессиями. Идентификаторы принадлежат серверу.
+    Перевод видео EN → RU с озвучиванием по образцу голоса. Передайте токен владельца
+    через Authorize. Создайте сессию, загрузите голос и настройки, затем запустите
+    обработку. После статуса COMPLETED можно скачать результат.
 servers:
   - url: http://127.0.0.1:8765/api/v1
     description: Локальный лабораторный стенд
@@ -20,7 +20,7 @@ paths:
     post:
       tags: [Сессии]
       operationId: createSession
-      x-implemented: false
+      x-implemented: true
       summary: Создать сессию и загрузить исходное видео
       description: Определяет владельца по токену. Каждый успешный POST создаёт новую сессию.
       requestBody:
@@ -51,13 +51,14 @@ paths:
               example: {sessionId: s5, status: CREATED, progress: 0, currentStep: PENDING, errorCode: null}
         '400': {$ref: '#/components/responses/BadRequest'}
         '401': {$ref: '#/components/responses/Unauthorized'}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
         '415': {$ref: '#/components/responses/UnsupportedMedia'}
         '422': {$ref: '#/components/responses/InvalidMedia'}
         '503': {$ref: '#/components/responses/StorageUnavailable'}
     get:
       tags: [Сессии]
       operationId: listSessions
-      x-implemented: false
+      x-implemented: true
       summary: Получить историю собственных сессий
       description: Записи упорядочены по createdAt DESC, затем по sessionId ASC.
       parameters:
@@ -116,7 +117,7 @@ paths:
     put:
       tags: [Настройка]
       operationId: putVoiceSample
-      x-implemented: false
+      x-implemented: true
       summary: Сохранить или заменить образец голоса в CREATED
       requestBody:
         required: true
@@ -128,6 +129,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '404': {$ref: '#/components/responses/SessionNotFound'}
         '409': {$ref: '#/components/responses/EditingNotAllowed'}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
         '415': {$ref: '#/components/responses/UnsupportedMedia'}
         '422': {$ref: '#/components/responses/InvalidMedia'}
         '503': {$ref: '#/components/responses/StorageUnavailable'}
@@ -137,7 +139,7 @@ paths:
     put:
       tags: [Настройка]
       operationId: saveSettings
-      x-implemented: false
+      x-implemented: true
       summary: Заменить настройки перевода в CREATED
       requestBody:
         required: true
@@ -160,6 +162,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '404': {$ref: '#/components/responses/SessionNotFound'}
         '409': {$ref: '#/components/responses/EditingNotAllowed'}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
         '415': {$ref: '#/components/responses/UnsupportedMedia'}
         '422':
           description: Языковая пара, параметры или выбор модели недопустимы. Недоступная ссылка на артефакт или подключение даёт тот же ответ, что отсутствующая.
@@ -174,7 +177,7 @@ paths:
     put:
       tags: [Обработка]
       operationId: startProcessing
-      x-implemented: false
+      x-implemented: true
       summary: Принять сессию в обработку
       description: Одна сессия допускает одно выполнение. Для нового запуска перевода пользователь создаёт новую сессию.
       responses:
@@ -207,7 +210,7 @@ paths:
     put:
       tags: [Обработка]
       operationId: cancelProcessing
-      x-implemented: false
+      x-implemented: true
       summary: Отменить выполняющуюся обработку
       description: Переход RUNNING → CANCELLED регистрируется один раз. Повторное обращение после отмены возвращает 409.
       responses:
@@ -227,7 +230,7 @@ paths:
     get:
       tags: [Обработка]
       operationId: getResult
-      x-implemented: false
+      x-implemented: true
       summary: Прочитать итоговое видео
       responses:
         '200':
@@ -358,6 +361,12 @@ components:
         application/json:
           schema: {$ref: '#/components/schemas/Error'}
           example: {code: SESSION_NOT_FOUND, message: Сессия не найдена.}
+    PayloadTooLarge:
+      description: Превышен размер загрузки (MP4 — 512 МиБ, WAV — 64 МиБ, JSON — 64 КиБ)
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {code: PAYLOAD_TOO_LARGE, message: Тело запроса слишком велико.}
     UnsupportedMedia:
       description: Тип представления не поддерживается
       content:

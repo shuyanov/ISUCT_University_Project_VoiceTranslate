@@ -7,3 +7,12 @@ swagger: docs/openapi.yaml
 		-v "$(CURDIR)/docs/openapi.yaml:/spec/openapi.yaml:ro" \
 		-e SWAGGER_JSON=/spec/openapi.yaml \
 		docker.swagger.io/swaggerapi/swagger-ui
+
+# Optional per-machine target variables (models and runtimes).
+-include .runtime/api.mk
+
+PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
+.PHONY: api
+api: export VOICECLONE_TOKENS ?= {"u1":"demo-anna","u2":"demo-ilya"}
+api:
+	$(PYTHON) -m app.status_api

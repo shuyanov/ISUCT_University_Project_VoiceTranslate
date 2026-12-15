@@ -1,0 +1,27 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>VoiceClone Translate</title>
+<style>
+body{margin:0;background:#f6f6f6;color:#191919;font:18px/1.5 system-ui}header{background:white;padding:20px 6%}main{max-width:720px;margin:4vh auto;padding:24px}section,dialog{background:white;border:1px solid #777;padding:24px;border-radius:12px}button,input,select,a{font:inherit;max-width:100%;box-sizing:border-box;padding:10px 14px;border-radius:7px;border:2px solid #555;background:white;color:#191919;min-height:46px}button,a{cursor:pointer;margin:8px 8px 8px 0;display:inline-block}button:first-of-type,a{background:#191919;color:white}label{display:block;margin:16px 0}select{display:block;width:100%}input{min-width:26px;min-height:26px;vertical-align:middle}:focus-visible{outline:4px solid #0759c3;outline-offset:4px}h1{font-size:1.65em}progress{width:100%;accent-color:#222}dialog{max-width:min(440px,75vw)}dialog::backdrop{background:#0006}small{color:#444} [role=alert]{font-weight:bold;color:#8b2020}
+</style><header><b>VoiceClone Translate</b>　<small>Учебный прототип · демонстрационные данные</small></header>
+<main id="m"></main><dialog id="dlg" aria-labelledby="ask"><h2 id="ask">Отменить обработку?</h2><p>Итогового видео не будет.</p><button onclick="dlg.close()">Продолжить обработку</button><button onclick="dlg.close();state='Отменено';show(6)">Подтвердить отмену</button></dialog>
+<script>
+let state='',id='s4',video='',voice='',model='Qwen',music=false,subs=true;
+const back='<button onclick="show(2)">Мои сессии</button>';
+function show(n){
+let title=['','Вход','Мои сессии','Исходные файлы','Настройки перевода','Идёт обработка',state||'Результат'][n];
+let content=['',
+'<label>Учебный токен (введите demo)<br><input id="key" autocomplete="off"></label><button onclick="login()">Войти</button>',
+'<button onclick="show(3)">Новая сессия</button>'+(state?'<p>s5 · '+state+' <button onclick="openJob()">Открыть s5</button></p>':'')+'<p>s1 · Готово <button onclick="choose(\'s1\')" >Открыть s1</button></p><p>s2 · Ошибка <button onclick="choose(\'s2\')" >Открыть s2</button></p>',
+'<label>Видео · MP4 до 512 МиБ<select id="v" onchange="video=this.value"><option value="">Выберите файл</option><option>Интервью.mp4</option></select></label><label>Образец голоса · WAV до 64 МиБ<select id="w" onchange="voice=this.value"><option value="">Выберите запись</option><option>Голос.wav</option><option>Повреждённая запись.wav</option></select></label><button onclick="files()">Далее</button>'+back,
+'Английский → Русский<label>Модель перевода<select id="m1" onchange="model=this.value"><option>Qwen</option><option>Недоступная модель</option></select></label><label><input type="checkbox" id="mus" onchange="music=this.checked"> Сохранить музыку</label><label><input type="checkbox" id="sub" onchange="subs=this.checked"> Встроить субтитры</label><button onclick="start()">Запустить перевод</button><button onclick="show(3)">Назад</button>'+back,
+'<p>Сессия s5</p><p role="status">Озвучивание видео · 64 %</p><progress aria-label="Ход обработки" value="64" max="100"></progress><button onclick="dlg.showModal()">Отменить обработку</button>'+back,
+'<p>Сессия '+id+'</p>'+(id==='s2'?'<p>Синтез речи завершился ошибкой. Начните новую сессию с другой записью.</p>':id==='s1'?'<p>Перевод завершён.</p><button onclick="document.getElementById(\'msg\').textContent=\'Скачивание MP4 началось (имитация).\'">Скачать MP4</button>':'<p>Обработка отменена. Итогового файла нет.</p>')+back][n];
+if(n===6)title=id==='s1'?'Готово':id==='s2'?'Ошибка обработки':'Отменено';
+m.innerHTML='<h1 tabindex="-1">'+title+'</h1><section>'+content+'<p role="alert" id="error"></p><p role="status" id="msg"></p></section>';document.title=title+' · VoiceClone';m.querySelector('h1').focus();
+if(n===3){v.value=video;w.value=voice}if(n===4){m1.value=model;mus.checked=music;sub.checked=subs}
+}
+function login(){if(key.value.trim()==='demo')show(2);else error.textContent='Токен не принят. Введите demo.'}
+function files(){if(!video||!voice||voice.startsWith('Повреж')){error.textContent=!video?'Выберите видео MP4.':!voice?'Выберите запись WAV.':'Не удалось прочитать запись. Выберите другой WAV.';return}show(4)}
+function start(){if(model!=='Qwen'){error.textContent='Модель недоступна. Выберите Qwen.';return}state='В работе';id='s5';show(5)}
+function choose(value){id=value;show(6)} function openJob(){id='s5';show(state==='В работе'?5:6)}
+show(1)
+</script></html>

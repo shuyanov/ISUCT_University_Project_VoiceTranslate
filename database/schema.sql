@@ -16,6 +16,8 @@ CREATE TABLE processing_sessions (
     error_code TEXT,
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
     updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+    -- NULL для демонстрационных записей, 0 в очереди, 1 после захвата исполнителем.
+    worker_claimed INTEGER CHECK (worker_claimed IN (0, 1)),
     UNIQUE (session_id, user_id),
     CHECK (updated_at >= created_at),
     CHECK (status <> 'CREATED' OR progress = 0),

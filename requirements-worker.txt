@@ -1,0 +1,7 @@
+# Python 3.12, local EN → RU processing
+faster-whisper>=1.2,<2
+qwen-tts==0.1.1
+torch==2.10.0
+torchaudio==2.10.0
+soundfile>=0.13,<1
+imageio-ffmpeg>=0.6,<1
