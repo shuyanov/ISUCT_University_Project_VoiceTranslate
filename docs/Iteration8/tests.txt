@@ -1,0 +1,74 @@
+test_dubbing_starts_at_utterance_and_mp4_preserves_video_and_subtitles (tests.test_media_pipeline.MediaTimelineTest.test_dubbing_starts_at_utterance_and_mp4_preserves_video_and_subtitles) ... skipped 'FFmpeg required'
+test_builtin_uses_configured_model_alias_and_loopback (tests.test_media_pipeline.TranslationTest.test_builtin_uses_configured_model_alias_and_loopback) ... ok
+test_provider_without_deduplication_never_retries (tests.test_media_pipeline.TranslationTest.test_provider_without_deduplication_never_retries) ... ok
+test_registered_external_provider_reuses_key_only_for_one_segment (tests.test_media_pipeline.TranslationTest.test_registered_external_provider_reuses_key_only_for_one_segment) ... ok
+test_uploaded_model_opens_registered_file_and_translates_locally (tests.test_media_pipeline.TranslationTest.test_uploaded_model_opens_registered_file_and_translates_locally) ... ok
+test_delimiters_on_chunk_boundaries (tests.test_session_api.MultipartStreamingTest.test_delimiters_on_chunk_boundaries) ... ok
+test_create_configure_start_cancel (tests.test_session_api.SessionApiTest.test_create_configure_start_cancel) ... skipped 'Для проверки загрузки реального MP4 и WAV нужен FFmpeg.'
+test_downloads_owned_finished_session (tests.test_session_api.SessionApiTest.test_downloads_owned_finished_session) ... 127.0.0.1 - - [22/Dec/2026 18:30:47] "GET /api/v1/sessions/s1/result HTTP/1.1" 503 -
+127.0.0.1 - - [22/Dec/2026 18:30:47] "GET /api/v1/sessions/s1/result HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 18:30:47] "GET /api/v1/sessions/s1/result HTTP/1.1" 404 -
+127.0.0.1 - - [22/Dec/2026 18:30:47] "GET /api/v1/sessions/s2/result HTTP/1.1" 409 -
+127.0.0.1 - - [22/Dec/2026 18:30:47] "GET /api/v1/sessions/s4/result HTTP/1.1" 409 -
+ok
+test_history_auth_pagination_and_swagger_origin (tests.test_session_api.SessionApiTest.test_history_auth_pagination_and_swagger_origin) ... 127.0.0.1 - - [22/Dec/2026 18:30:47] "GET /api/v1/sessions HTTP/1.1" 401 -
+127.0.0.1 - - [22/Dec/2026 18:30:47] "GET /api/v1/sessions?limit=1&offset=1 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 18:30:47] "GET /api/v1/sessions?offset=9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 18:30:47] "GET /api/v1/sessions?offset=-1 HTTP/1.1" 400 -
+127.0.0.1 - - [22/Dec/2026 18:30:47] "GET /api/v1/sessions?limit=101 HTTP/1.1" 400 -
+127.0.0.1 - - [22/Dec/2026 18:30:47] "GET /api/v1/sessions?limit=2&limit=1 HTTP/1.1" 400 -
+127.0.0.1 - - [22/Dec/2026 18:30:47] "GET /api/v1/sessions?limit= HTTP/1.1" 400 -
+127.0.0.1 - - [22/Dec/2026 18:30:47] "GET /api/v1/sessions?offset=1.5 HTTP/1.1" 400 -
+127.0.0.1 - - [22/Dec/2026 18:30:47] "OPTIONS /api/v1/sessions/s4/config HTTP/1.1" 204 -
+127.0.0.1 - - [22/Dec/2026 18:30:47] "GET /api/v1/sessions/s4 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 18:30:47] "OPTIONS /api/v1/sessions/s4/config HTTP/1.1" 204 -
+127.0.0.1 - - [22/Dec/2026 18:30:47] "GET /api/v1/sessions/s4 HTTP/1.1" 200 -
+ok
+test_request_and_media_errors (tests.test_session_api.SessionApiTest.test_request_and_media_errors) ... 127.0.0.1 - - [22/Dec/2026 18:30:47] "POST /api/v1/sessions HTTP/1.1" 415 -
+127.0.0.1 - - [22/Dec/2026 18:30:47] "POST /api/v1/sessions HTTP/1.1" 400 -
+127.0.0.1 - - [22/Dec/2026 18:30:47] "POST /api/v1/sessions HTTP/1.1" 422 -
+127.0.0.1 - - [22/Dec/2026 18:30:47] "POST /api/v1/sessions HTTP/1.1" 415 -
+127.0.0.1 - - [22/Dec/2026 18:30:47] "POST /api/v1/sessions HTTP/1.1" 413 -
+127.0.0.1 - - [22/Dec/2026 18:30:47] "POST /api/v1/sessions HTTP/1.1" 400 -
+127.0.0.1 - - [22/Dec/2026 18:30:47] "PUT /api/v1/sessions/s3/config HTTP/1.1" 404 -
+127.0.0.1 - - [22/Dec/2026 18:30:47] "PUT /api/v1/sessions/s3/voice-sample HTTP/1.1" 404 -
+127.0.0.1 - - [22/Dec/2026 18:30:47] "PUT /api/v1/sessions/s3/execution HTTP/1.1" 404 -
+127.0.0.1 - - [22/Dec/2026 18:30:47] "PUT /api/v1/sessions/s3/cancellation HTTP/1.1" 404 -
+ok
+test_authentication (tests.test_status_api.StatusScenarioTest.test_authentication) ... 127.0.0.1 - - [22/Dec/2026 18:30:47] "GET /api/v1/sessions/s4 HTTP/1.1" 401 -
+127.0.0.1 - - [22/Dec/2026 18:30:47] "GET /api/v1/sessions/s4 HTTP/1.1" 401 -
+ok
+test_client_recovers_after_storage_returns (tests.test_status_api.StatusScenarioTest.test_client_recovers_after_storage_returns) ... 127.0.0.1 - - [22/Dec/2026 18:30:47] "GET /api/v1/sessions/s4 HTTP/1.1" 503 -
+127.0.0.1 - - [22/Dec/2026 18:30:47] "GET /api/v1/sessions/s4 HTTP/1.1" 200 -
+ok
+test_current_snapshot (tests.test_status_api.StatusScenarioTest.test_current_snapshot) ... 127.0.0.1 - - [22/Dec/2026 18:30:47] "GET /api/v1/sessions/s4 HTTP/1.1" 200 -
+ok
+test_ownership (tests.test_status_api.StatusScenarioTest.test_ownership) ... 127.0.0.1 - - [22/Dec/2026 18:30:47] "GET /api/v1/sessions/s3 HTTP/1.1" 404 -
+127.0.0.1 - - [22/Dec/2026 18:30:47] "GET /api/v1/sessions/absent HTTP/1.1" 404 -
+ok
+test_poll_until_terminal (tests.test_status_api.StatusScenarioTest.test_poll_until_terminal) ... 127.0.0.1 - - [22/Dec/2026 18:30:47] "GET /api/v1/sessions/s4 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 18:30:47] "GET /api/v1/sessions/s4 HTTP/1.1" 200 -
+ok
+test_terminal_snapshots (tests.test_status_api.StatusScenarioTest.test_terminal_snapshots) ... 127.0.0.1 - - [22/Dec/2026 18:30:47] "GET /api/v1/sessions/s1 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 18:30:47] "GET /api/v1/sessions/s2 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 18:30:47] "GET /api/v1/sessions/s3 HTTP/1.1" 200 -
+ok
+test_unavailable_storage (tests.test_status_api.StatusScenarioTest.test_unavailable_storage) ... 127.0.0.1 - - [22/Dec/2026 18:30:47] "GET /api/v1/sessions/s4 HTTP/1.1" 503 -
+ok
+test_concurrent_completion_and_cancellation_publish_one_terminal_state (tests.test_store.SessionStoreTest.test_concurrent_completion_and_cancellation_publish_one_terminal_state) ... ok
+test_failed_publication_rolls_back_files_transcript_and_status (tests.test_store.SessionStoreTest.test_failed_publication_rolls_back_files_transcript_and_status) ... ok
+test_racing_starts_and_interrupted_claim (tests.test_store.SessionStoreTest.test_racing_starts_and_interrupted_claim) ... ok
+test_settings_replace_and_reject_foreign_reference (tests.test_store.SessionStoreTest.test_settings_replace_and_reject_foreign_reference) ... ok
+test_uploaded_model_requires_registered_owner (tests.test_store.SessionStoreTest.test_uploaded_model_requires_registered_owner) ... ok
+test_bad_manifest_does_not_stop_queue (tests.test_worker.WorkerTest.test_bad_manifest_does_not_stop_queue) ... Could not finish session 1a61f1f0bea04c27823583479d86e6ab (JSONDecodeError)
+ok
+test_cancel_stops_the_process_and_preserves_cancelled (tests.test_worker.WorkerTest.test_cancel_stops_the_process_and_preserves_cancelled) ... ok
+test_failure_reaps_tools_after_worker_crash (tests.test_worker.WorkerTest.test_failure_reaps_tools_after_worker_crash) ... ok
+test_stage_deadline_fails_job_and_releases_queue (tests.test_worker.WorkerTest.test_stage_deadline_fails_job_and_releases_queue) ... ok
+test_two_runners_launch_once_and_publish_result (tests.test_worker.WorkerTest.test_two_runners_launch_once_and_publish_result) ... ok
+test_unavailable_job_does_not_block_other_sessions (tests.test_worker.WorkerTest.test_unavailable_job_does_not_block_other_sessions) ... ok
+
+----------------------------------------------------------------------
+Ran 28 tests in 4.949s
+
+OK (skipped=2)
